@@ -1,0 +1,382 @@
+{
+  "python": [
+    {
+      "question": "What is the correct syntax for a list comprehension in Python?",
+      "options": [
+        "[x for x in range(10)]",
+        "{x for x in range(10)}",
+        "(x for x in range(10))",
+        "[x in x for range(10)]"
+      ],
+      "answer": "[x for x in range(10)]",
+      "explanation": "List comprehensions use square brackets and follow the pattern [expression for item in iterable]",
+      "difficulty": "medium",
+      "concepts": [
+        "list_comprehension",
+        "syntax"
+      ]
+    },
+    {
+      "question": "Which signature requires a and defaults only b to 5?",
+      "options": [
+        "def func(a=5, b):",
+        "def func(a, b=5):",
+        "def func(a=5, b=10):",
+        "def func(a, b=5, c):"
+      ],
+      "answer": "def func(a, b=5):",
+      "explanation": "Default parameters must come after non-default parameters",
+      "difficulty": "easy",
+      "concepts": [
+        "functions",
+        "default_parameters"
+      ]
+    },
+    {
+      "question": "What is the time complexity of accessing an element in a Python dictionary?",
+      "options": [
+        "O(1) average case",
+        "O(log n)",
+        "O(n)",
+        "O(n\u00b2)"
+      ],
+      "answer": "O(1) average case",
+      "explanation": "Python dictionaries use hash tables, providing O(1) average case access time",
+      "difficulty": "medium",
+      "concepts": [
+        "dictionaries",
+        "time_complexity",
+        "hash_tables"
+      ]
+    },
+    {
+      "question": "How would you implement a stack with a built-in Python list?",
+      "options": [
+        "list (using append/pop)",
+        "deque",
+        "set",
+        "tuple"
+      ],
+      "answer": "list (using append/pop)",
+      "explanation": "Lists with append() and pop() operations provide O(1) LIFO functionality",
+      "difficulty": "easy",
+      "concepts": [
+        "stacks",
+        "data_structures",
+        "algorithms"
+      ]
+    },
+    {
+      "question": "What is the purpose of the __init__ method in Python classes?",
+      "options": [
+        "To initialize instance attributes",
+        "To create the class",
+        "To destroy objects",
+        "To define methods"
+      ],
+      "answer": "To initialize instance attributes",
+      "explanation": "__init__ initializes the new instance after creation.",
+      "difficulty": "easy",
+      "concepts": [
+        "classes",
+        "constructors",
+        "oop"
+      ]
+    },
+    {
+      "question": "Which principle allows a child class to override methods of its parent class?",
+      "options": [
+        "Polymorphism",
+        "Encapsulation",
+        "Abstraction",
+        "Composition"
+      ],
+      "answer": "Polymorphism",
+      "explanation": "Polymorphism allows objects of different classes to be treated uniformly",
+      "difficulty": "medium",
+      "concepts": [
+        "polymorphism",
+        "inheritance",
+        "oop"
+      ]
+    },
+    {
+      "question": "What is the average time complexity of the QuickSort algorithm?",
+      "options": [
+        "O(n log n)",
+        "O(n\u00b2)",
+        "O(log n)",
+        "O(n)"
+      ],
+      "answer": "O(n log n)",
+      "explanation": "QuickSort has O(n log n) average case complexity, O(n\u00b2) worst case",
+      "difficulty": "hard",
+      "concepts": [
+        "sorting",
+        "algorithms",
+        "time_complexity"
+      ]
+    }
+  ],
+  "java": [
+    {
+      "question": "Which keyword is used to prevent a class from being inherited?",
+      "options": [
+        "final",
+        "static",
+        "private",
+        "abstract"
+      ],
+      "answer": "final",
+      "explanation": "The final keyword prevents class inheritance when applied to a class",
+      "difficulty": "medium",
+      "concepts": [
+        "inheritance",
+        "modifiers",
+        "final"
+      ]
+    },
+    {
+      "question": "Which declares a public static integer constant in a Java class?",
+      "options": [
+        "public static final int MAX = 100;",
+        "const int MAX = 100;",
+        "final static int MAX = 100;",
+        "static int MAX = 100;"
+      ],
+      "answer": "public static final int MAX = 100;",
+      "explanation": "Constants in Java are typically public static final",
+      "difficulty": "easy",
+      "concepts": [
+        "constants",
+        "modifiers",
+        "static"
+      ]
+    },
+    {
+      "question": "What is the difference between abstract classes and interfaces in Java?",
+      "options": [
+        "Abstract classes can have constructors",
+        "Interfaces can have constructors",
+        "No difference",
+        "Abstract classes cannot have methods"
+      ],
+      "answer": "Abstract classes can have constructors",
+      "explanation": "Abstract classes can have constructors, instance variables, and concrete methods",
+      "difficulty": "hard",
+      "concepts": [
+        "abstract_classes",
+        "interfaces",
+        "oop"
+      ]
+    },
+    {
+      "question": "Which collection interface allows duplicate elements in Java?",
+      "options": [
+        "List",
+        "Set",
+        "Map",
+        "Queue only"
+      ],
+      "answer": "List",
+      "explanation": "List interface allows duplicate elements, Set does not",
+      "difficulty": "medium",
+      "concepts": [
+        "collections",
+        "list",
+        "set"
+      ]
+    },
+    {
+      "question": "Where are Java objects stored in memory?",
+      "options": [
+        "Heap",
+        "Stack",
+        "Method Area",
+        "PC Register"
+      ],
+      "answer": "Heap",
+      "explanation": "Java objects are allocated in the heap memory",
+      "difficulty": "medium",
+      "concepts": [
+        "memory_management",
+        "heap",
+        "jvm"
+      ]
+    }
+  ],
+  "javascript": [
+    {
+      "question": "What is the difference between let and var in JavaScript?",
+      "options": [
+        "let has block scope, var has function scope",
+        "var has block scope, let has function scope",
+        "No difference",
+        "let is faster"
+      ],
+      "answer": "let has block scope, var has function scope",
+      "explanation": "let is block-scoped while var is function-scoped",
+      "difficulty": "medium",
+      "concepts": [
+        "scope",
+        "variables",
+        "es6"
+      ]
+    },
+    {
+      "question": "Which operator performs strict equality comparison?",
+      "options": [
+        "===",
+        "==",
+        "=",
+        "!="
+      ],
+      "answer": "===",
+      "explanation": "=== compares both value and type without type coercion",
+      "difficulty": "easy",
+      "concepts": [
+        "operators",
+        "comparison",
+        "type_coercion"
+      ]
+    },
+    {
+      "question": "What is the purpose of async/await in JavaScript?",
+      "options": [
+        "To handle asynchronous operations more cleanly",
+        "To make code run faster",
+        "To create loops",
+        "To handle errors"
+      ],
+      "answer": "To handle asynchronous operations more cleanly",
+      "explanation": "async/await provides a cleaner syntax for handling Promises",
+      "difficulty": "medium",
+      "concepts": [
+        "async_await",
+        "promises",
+        "asynchronous"
+      ]
+    },
+    {
+      "question": "What is the execution order: console.log(1); setTimeout(() => console.log(2), 0); console.log(3);",
+      "options": [
+        "1, 3, 2",
+        "1, 2, 3",
+        "3, 1, 2",
+        "2, 1, 3"
+      ],
+      "answer": "1, 3, 2",
+      "explanation": "setTimeout is asynchronous and runs after synchronous code completes",
+      "difficulty": "hard",
+      "concepts": [
+        "event_loop",
+        "asynchronous",
+        "setTimeout"
+      ]
+    },
+    {
+      "question": "What is a closure in JavaScript?",
+      "options": [
+        "A function with access to outer scope variables",
+        "A closed function",
+        "A private function",
+        "A recursive function"
+      ],
+      "answer": "A function with access to outer scope variables",
+      "explanation": "Closures allow functions to access variables from their lexical scope",
+      "difficulty": "hard",
+      "concepts": [
+        "closures",
+        "scope",
+        "functions"
+      ]
+    }
+  ],
+  "c": [
+    {
+      "question": "Which header file is required for printf() function?",
+      "options": [
+        "<stdio.h>",
+        "<stdlib.h>",
+        "<string.h>",
+        "<math.h>"
+      ],
+      "answer": "<stdio.h>",
+      "explanation": "stdio.h contains declarations for standard I/O functions",
+      "difficulty": "easy",
+      "concepts": [
+        "headers",
+        "stdio",
+        "printf"
+      ]
+    },
+    {
+      "question": "What is the correct syntax for declaring a pointer to an integer?",
+      "options": [
+        "int *ptr;",
+        "int ptr*;",
+        "*int ptr;",
+        "pointer int ptr;"
+      ],
+      "answer": "int *ptr;",
+      "explanation": "The asterisk (*) indicates a pointer declaration",
+      "difficulty": "easy",
+      "concepts": [
+        "pointers",
+        "declarations",
+        "syntax"
+      ]
+    },
+    {
+      "question": "Which function is used for dynamic memory allocation in C?",
+      "options": [
+        "malloc()",
+        "alloc()",
+        "new()",
+        "create()"
+      ],
+      "answer": "malloc()",
+      "explanation": "malloc() allocates memory dynamically from the heap",
+      "difficulty": "medium",
+      "concepts": [
+        "memory_allocation",
+        "malloc",
+        "heap"
+      ]
+    },
+    {
+      "question": "What is the difference between malloc() and calloc()?",
+      "options": [
+        "malloc() doesn't initialize, calloc() initializes to zero",
+        "No difference",
+        "calloc() is faster",
+        "malloc() is newer"
+      ],
+      "answer": "malloc() doesn't initialize, calloc() initializes to zero",
+      "explanation": "calloc() initializes allocated memory to zero, malloc() does not",
+      "difficulty": "medium",
+      "concepts": [
+        "malloc",
+        "calloc",
+        "memory_initialization"
+      ]
+    },
+    {
+      "question": "What does unary & do when applied to a variable in C?",
+      "options": [
+        "Returns address of variable",
+        "Performs bitwise AND",
+        "Creates reference",
+        "Allocates memory"
+      ],
+      "answer": "Returns address of variable",
+      "explanation": "The & operator returns the memory address of a variable",
+      "difficulty": "easy",
+      "concepts": [
+        "address_operator",
+        "pointers",
+        "memory"
+      ]
+    }
+  ]
+}

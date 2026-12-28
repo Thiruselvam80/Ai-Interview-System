@@ -1,0 +1,11 @@
+*
+!app.py
+!evaluate.py
+!bank.py
+!media.py
+!courses.json
+!weights.json
+!web/
+!web/**
+!requirements.txt
+!speech.txt

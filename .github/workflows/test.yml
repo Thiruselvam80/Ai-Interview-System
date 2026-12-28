@@ -1,0 +1,34 @@
+name: Interview checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: testonly
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt -r requirements-test.txt
+      - run: node --check web/app.js
+      - run: python train.py && git diff --exit-code weights.json && python validate.py
+      - run: python -m pytest -q -rs
+      - run: python -m pytest -q -rs
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://postgres:testonly@localhost/postgres
+      - run: docker build -t skillup:test .
+      - run: |
+          docker run -d --name skillup -p 127.0.0.1:8000:8000 skillup:test
+          curl --retry 12 --retry-delay 2 --retry-connrefused --fail http://127.0.0.1:8000/health
+          docker logs skillup

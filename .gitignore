@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.env
+.venv/
+.cache/
+.ruff_cache/
+.pytest_cache/
+*.db*
+*.sqlite*
+*.wav
+*.webm
+models/
+node_modules/
+*.zip
+*.pdf
+*.docx

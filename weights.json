@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "method": "logistic regression",
+  "examples": 1232,
+  "inputs": [
+    "bias",
+    "complete_fraction",
+    "mean_overlap",
+    "negation",
+    "distinct_length",
+    "diversity"
+  ],
+  "coefficients": [
+    -6.43726969,
+    6.00667358,
+    5.53296731,
+    -4.1963743,
+    -1.87359585,
+    0.77048735
+  ]
+}
