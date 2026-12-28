@@ -14,10 +14,10 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 12
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt -r requirements-test.txt
@@ -30,5 +30,7 @@ jobs:
       - run: docker build -t skillup:test .
       - run: |
           docker run -d --name skillup -p 127.0.0.1:8000:8000 skillup:test
-          curl --retry 12 --retry-delay 2 --retry-connrefused --fail http://127.0.0.1:8000/health
-          docker logs skillup
+          trap 'docker logs skillup' EXIT
+          curl --retry 12 --retry-delay 2 --retry-all-errors --max-time 5 --fail http://127.0.0.1:8000/health
+          curl -fsS http://127.0.0.1:8000/ | grep -q 'Smart Interview Evaluator'
+          docker exec skillup python -c 'import av, faster_whisper'
