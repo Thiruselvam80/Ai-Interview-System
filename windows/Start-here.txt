@@ -1,0 +1,23 @@
+SkillUp 2.0 for Windows 10 and 11 (64-bit)
+
+1. Extract the entire ZIP to a folder you can write to, such as Documents.
+2. Open SkillUp.exe in the extracted SkillUp folder. Keep the folders beside it.
+3. A console opens and starts the app in your default browser. If it does not
+   open automatically, use the local address printed in the console.
+4. Choose Create account, select Candidate and start your first interview.
+5. Press Enter in the console window when you want to shut down SkillUp.
+
+No Python installation, external API key or internet connection is needed to
+practice. The bundled Python runtime and speech model run on your CPU.
+The first recording takes longer while the English speech model loads.
+
+Your account, extracted resume fields and responses are stored in
+data\skillup.db next to this program. Keep that file private. Back it up
+with the app closed before updating or moving the program. A reviewer uses
+the same local installation. Only share a report with someone you trust.
+
+The packaged version uses the custom lightweight classifier, curated questions
+and SQLite. The optional large transformer and emotion models are disabled.
+Practice scores can miss paraphrases and mistakes. Check the answer evidence
+before drawing conclusions. See Project-guide.md for model limitations and
+development instructions. Software versions appear in versions.json.
