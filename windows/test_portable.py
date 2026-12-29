@@ -7,7 +7,6 @@ import subprocess
 import sys
 import threading
 
-import av
 import httpx
 from reportlab.pdfgen.canvas import Canvas
 
@@ -15,7 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "dist" / "SkillUp"
 AUDIO = ROOT / "test-speech.wav"
 
-def test_audio_file():
+def prepare_audio():
+    import av
     # Use an ordinary English speech fixture, converted into a supported WAV.
     with av.open(str(ROOT / "test-speech.flac")) as src, av.open(str(AUDIO), "w") as dst:
         audio = dst.add_stream("pcm_s16le", rate=16000)
@@ -61,7 +61,7 @@ def exercise(url):
         assert len(client.get("/api/candidate/progress").json()) == 1
         print("Packaged app passed login, PDF, resume question, offline speech, grading, report and history.")
 
-def test_launch():
+def verify_launch():
     # Exercise an extraction path and start from outside the repo, without developer tools.
     moved = ROOT / "Portable Test Folder" / "SkillUp"
     moved.parent.mkdir(exist_ok=False)
@@ -100,6 +100,6 @@ def test_launch():
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--audio"]:
-        test_audio_file()
+        prepare_audio()
     else:
-        test_launch()
+        verify_launch()

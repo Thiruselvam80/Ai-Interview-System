@@ -26,6 +26,16 @@ def main():
     os.environ["DATABASE_URL"] = "sqlite:///" + (folder / "skillup.db").as_posix()
     import uvicorn
     import app
+    if TEST:
+        import faulthandler
+        faulthandler.dump_traceback_later(25, repeat=True)
+    # Initialize native audio libraries before the console waits for keyboard input.
+    print("Loading the offline speech engine...", flush=True)
+    import av
+    import numpy
+    import media
+    media.recognizer()
+    print("Speech engine ready.", flush=True)
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
@@ -37,7 +47,7 @@ def main():
         url = f"http://127.0.0.1:{port}/"
         server = uvicorn.Server(uvicorn.Config(
             app.app, host="127.0.0.1", port=port, access_log=False,
-            log_level="warning", proxy_headers=False, timeout_graceful_shutdown=20,
+            log_level="info" if TEST else "warning", proxy_headers=False, timeout_graceful_shutdown=20,
         ))
 
         def console():
@@ -65,6 +75,8 @@ def main():
             pass
         finally:
             app.engine.dispose()
+            if TEST:
+                faulthandler.cancel_dump_traceback_later()
             if scratch:
                 scratch.cleanup()
         if not server.started:
