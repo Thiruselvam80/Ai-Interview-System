@@ -1,0 +1,49 @@
+name: Publish verified SkillUp 2.1 Windows package
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-skillup-2-1.yml']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'Thiruselvam80/Ai-Interview-System'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Verify the tested archive and attach it to v2.1.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          target=7030b7946787f87fcb4e9bbc4749b0702bda2fbc
+          archive=SkillUp-Windows-x64.zip
+          artifact="repos/$GITHUB_REPOSITORY/actions/artifacts/18114587631"
+          test "$(gh api "$artifact" --jq '.workflow_run.head_sha')" = "$target"
+          gh api "$artifact/zip" > "$archive"
+          echo "deb6ff71f23bd264ac6833bfdd019551186ebcf2d126a6edf5a00cfd6fe65b98  $archive" | sha256sum --check -
+          unzip -tq "$archive"
+          test "$(unzip -p "$archive" SkillUp/versions.json | jq -r '.GitCommit')" = "$target"
+          cat > notes.md <<'NOTES'
+          ## Run SkillUp on Windows 10 or 11 (64-bit)
+
+          1. Download **SkillUp-Windows-x64.zip** under Assets.
+          2. Right-click the ZIP and choose **Extract All**. Choose a folder you can write to, such as Documents.
+          3. Open the extracted **SkillUp** folder and double-click **SkillUp.exe**. Keep the app, models and runtime folders beside the launcher.
+
+          The console still displays 2.0. The bundled app is version 2.1. The source archives are for developers. For an existing installation, close SkillUp and back up the data folder before upgrading.
+
+          ## What's included
+
+          - Separate HR and technical interviews, resume autofill and a confirmation step
+          - Two lightweight offline scoring models with visible score breakdowns
+          - Sixteen lessons with quizzes and simulated coding labs across Python, Java, JavaScript and C
+          - Bundled Windows runtime and offline speech recognition
+
+          [Windows build and tests](https://github.com/Thiruselvam80/Ai-Interview-System/actions/runs/52449866998)
+
+          SHA-256 `deb6ff71f23bd264ac6833bfdd019551186ebcf2d126a6edf5a00cfd6fe65b98`
+          NOTES
+          gh release create v2.1.0 "$archive" --repo "$GITHUB_REPOSITORY" --target "$target" --title "SkillUp 2.1" --notes-file notes.md
