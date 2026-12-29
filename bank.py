@@ -112,6 +112,87 @@ What design decision did you make in {project} and how did you validate it?|chos
 What failure could affect {project}? Describe a recovery plan and how you would test it.|failure/outage/risk|recovery/fallback/retry/rollback|simulation/test/monitor/verify
 """,
 )
+# Append only. Saved interviews reference existing question indices.
+topic(
+    "Motivation",
+    """
+What drew you to this role, and what do you hope to learn?|personal interest/interested/enjoy/love/passion/drawn to/excited|role connection/role/team/opportunity/company/position|growth goal/learn/grow/improve/develop/build my
+Tell me about work that left you feeling proud. Why did it matter to you?|specific situation/when/project/team/once/last|personal contribution/I helped/I led/I organized/I took/I worked/I created|meaning/proud/because/mattered/helped us/impact
+If two job offers looked equally good on paper, how would you decide?|priorities/values/growth/culture/balance|compare options/compare/consider/weigh/ask|reasoning/because/so that/matters/important
+""",
+)
+topic(
+    "Teamwork",
+    """
+Think of a time you helped a teammate who was struggling. What did you notice, and what happened next?|team context/team/colleague/partner/classmate/friend|support/I helped/I asked/I offered/I listened/I shared/I explained/I showed/I stayed|effect/finished/completed/improved/together/confident/able to/learned
+A teammate has a different opinion and the group is split. How would you help everyone move forward?|listen/listen/understand/hear/asked|common ground/shared goal/agree/common/compare/discuss|decision/decide/solution/next step/compromise/try
+A new colleague is being left out of important conversations. How would you handle it?|private check in/check in/privately/ask/listen|inclusion/invite/include/share/introduce|follow up/follow up/check again/regular/feedback
+""",
+)
+topic(
+    "Communication",
+    """
+How would you explain a new idea to someone unfamiliar with your work?|audience/ask/understand/already know|plain language/simple/example/analogy/demonstrate|check understanding/questions/check/feedback/repeat
+Tell me about a misunderstanding. How did you clear it up?|misunderstanding/confusion/misunderstood/unclear|clarify/clarified/asked/listened/talked|resolution/resolved/agreed/learned/confirmed
+You have to tell a client their request will be delayed. What would you say and do next?|acknowledge/apologize/sorry/honest/acknowledge|new expectation/timeline/date/when/estimate|next step/update/alternative/follow up/option
+""",
+)
+topic(
+    "Growth",
+    """
+What's one skill you are working to improve, and how do you practice it?|specific skill/skill/speaking/communication/patience/time management/leadership|practice plan/practice/practise/every/weekly/course|progress measure/feedback/track/measure/improved/confidence
+Tell me about a piece of feedback that was hard to hear. What did you change afterward?|feedback/feedback/manager/mentor/told|response/listened/asked/reflected/understood|change/changed/started/improved/now/learned
+What would you do if a trusted mentor questioned a career decision you felt strongly about?|understand concerns/listen/ask/understand|reflect/consider/reflect/weigh/review|decision/decide/plan/reason/explain
+""",
+)
+topic(
+    "Ownership",
+    """
+Tell me about a mistake you made. How did you put it right?|own the mistake/mistake/missed/forgot/error/wrong|repair/apologized/informed/corrected/fixed/took responsibility|prevention/now/next time/learned/checklist/avoid
+Two people need your help before the end of the day. How do you decide what to do first?|urgency/priority/urgent/deadline/impact|communicate/ask/tell/discuss/explain|plan/schedule/first/delegate/time
+When did you take responsibility for something outside your usual duties? What was the outcome?|need/gap/problem/needed/challenge|initiative/volunteered/I took/I offered/I organized|outcome/result/improved/achieved/completed
+""",
+)
+topic(
+    "Adaptability",
+    """
+How do you settle into a new team in your first week?|connection/introduce/meet/talk/connect|learning/learn/observe/ask/listen|contribution/help/support/contribute/offer
+Tell me about a time a plan changed at the last minute. How did you respond?|change/changed/unexpected/cancelled/suddenly|adjustment/adjusted/adapted/replanned/switched|outcome/finished/delivered/learned/result
+Your team is anxious about a big change. How would you support them while handling your own uncertainty?|acknowledge/listen/feelings/concerns|clarity/ask/clarify/share/understand|support/check in/regular/support/together
+""",
+)
+topic(
+    "Java",
+    """
+What makes a Java String immutable? How would you build text repeatedly?|immutable/cannot modify/unchanged|new object/new string/new instance|StringBuilder/append
+How do you decide between a List and a Set in Java?|duplicates/repeated values|order/index|unique/distinct
+How would you safely close a file in Java if reading throws an exception?|try with resources/try block|AutoCloseable/closeable|automatic close/closed automatically/finally
+""",
+)
+topic(
+    "JavaScript",
+    """
+When would you choose const over let in JavaScript?|block scope/block scoped|reassign/reassignment|object mutation/change properties/modify object
+How can a closure remember a value after its outer function returns?|inner function/nested function|outer scope/lexical environment|retains access/remembers/captured variable
+How would you prevent a slow response from replacing a newer search result?|race condition/out of order|abort controller/AbortController/request id|latest response/ignore stale/check id
+""",
+)
+topic(
+    "C",
+    """
+What does a pointer store in C, and how would you use it safely?|memory address/address|dereference/indirection|check null/null pointer/valid address
+How do you pass an array to a C function without reading past its end?|pointer/array decays|pass length/size parameter|bounds check/check index/limit
+How do you safely resize a heap buffer in C?|realloc/allocate again|temporary pointer/temp pointer|check failure/check null/keep original
+""",
+)
+SOFT = [
+    "Motivation",
+    "Teamwork",
+    "Communication",
+    "Growth",
+    "Ownership",
+    "Adaptability",
+]
 MODES = {
     "Technical": [
         "Python",
@@ -123,28 +204,31 @@ MODES = {
         "Docker",
         "CI/CD",
         "Cybersecurity",
+        "Java",
+        "JavaScript",
+        "C",
     ],
-    "HR": ["Behavioral", "Project"],
-    "Coding": ["Algorithms", "Python", "Databases"],
+    "HR": SOFT,
+    "Coding": ["Algorithms", "Python", "Java", "JavaScript", "C", "Databases"],
     "Cybersecurity": ["Cybersecurity", "Networking", "Linux"],
     "DevOps": ["CI/CD", "Docker", "Linux", "Networking"],
     "Resume": ["Project", "Behavioral"],
 }
 ALIASES = {
+    "JavaScript": "javascript|typescript|react|node[.]js|js",
+    "C": r"(?<![a-z])c(?![+#])",
     "Networking": "tcp|dns|network|networking",
     "Cybersecurity": "cybersecurity|security|soc|phishing",
     "CI/CD": "git|ci/cd|jenkins|github actions|devops",
     "Docker": "docker|kubernetes|containers",
     "Machine learning": "ai|ml|machine learning|data scientist",
     "Databases": "sql|postgresql|databases|mysql|mongodb",
-    "Algorithms": "algorithms|data structures|dsa|java|javascript|c[+][+]",
+    "Algorithms": "algorithms|data structures|dsa|c[+][+]",
 }
 
 
 def skills(text):
-    names = list(
-        dict.fromkeys(q.topic for q in BANK if q.topic not in ("Project", "Behavioral"))
-    )
+    names = list(dict.fromkeys(q.topic for q in BANK if q.topic in MODES["Technical"]))
     return [
         k
         for k in names
@@ -154,14 +238,22 @@ def skills(text):
 
 def topics(cfg, profile):
     if "pool" in cfg:
+        # Migrate unfinished HR interviews created with the old mixed question pool.
+        if cfg["mode"] == "HR" and not set(cfg["pool"]) <= set(SOFT):
+            return SOFT.copy()
         return cfg["pool"]
     pool = MODES[cfg["mode"]].copy()
+    if cfg["mode"] == "HR":
+        return [x for x in pool if not cfg.get("topics") or x in cfg["topics"]]
     match = skills(cfg["role"] + " " + cfg["job"])
     known = profile.get("skills", [])
     if cfg["mode"] in ("Technical", "Resume"):
         pool = list(
             dict.fromkeys(
-                (["Project"] if cfg["mode"] == "Resume" else []) + match + known + pool
+                (["Project"] if cfg["mode"] == "Resume" else [])
+                + match
+                + [k for k in known if k in MODES["Technical"]]
+                + pool
             )
         )
     focus = cfg.get("topics", [])
@@ -219,14 +311,29 @@ def choose(cfg, profile, history):
                 2, BANK[last["id"]].level + (last["score"] >= 75) - (last["score"] < 45)
             ),
         )
-        if len(history) == 1 and level != BANK[last["id"]].level:
+        if (
+            cfg["mode"] != "HR"
+            and len(history) == 1
+            and level != BANK[last["id"]].level
+        ):
             counts[BANK[last["id"]].topic] -= 2
+    # Alternate HR openings across practice rounds. Keep role and CV matches
+    # ahead of unrelated technical topics even after the first question.
+    order = pool.copy()
+    if cfg["mode"] == "HR":
+        offset = cfg.get("opening", 0) % len(order)
+        order = order[offset:] + order[:offset]
+    if history and len(order) > 1:
+        priority = set(cfg.get("priority", ()))
+        offset = cfg.get("rotation", 0) % len(order)
+        order = sorted(order[offset:] + order[:offset], key=lambda t: t not in priority)
     options = [i for i, q in enumerate(BANK) if q.topic in pool and i not in used]
     best = min(
         options,
         key=lambda i: (
             counts[BANK[i].topic],
-            pool.index(BANK[i].topic),
+            abs(BANK[i].level - level) if cfg["mode"] == "HR" else 0,
+            order.index(BANK[i].topic),
             abs(BANK[i].level - level),
         ),
     )
@@ -235,10 +342,37 @@ def choose(cfg, profile, history):
     prompt = q.prompt.format(project=project)
     if cfg["mode"] == "Resume" and q.topic not in ("Project", "Behavioral"):
         prompt += " Relate your answer to " + project + "."
-    if os.getenv("QUESTION_MODEL") and q.topic != "Project":
+    if os.getenv("QUESTION_MODEL") and q.topic != "Project" and cfg["mode"] != "HR":
         prompt += " " + followup(q.prompt)
     if q.topic == "Project" and profile.get("experience"):
         prompt += " Draw on your experience with " + profile["experience"][0] + "."
     if q.topic == "Behavioral":
         prompt += " Relate it to the " + cfg["role"] + " role."
-    return dict(id=best, prompt=prompt, topic=q.topic, level=q.level)
+    if cfg["mode"] == "HR":
+        prompt = prompt.replace("this role", "the " + cfg["role"] + " role")
+    if not history:
+        lead = (
+            "Welcome! Let's talk about how you work with people."
+            if cfg["mode"] == "HR"
+            else "Take your time and walk me through your thinking."
+        )
+    elif history[-1]["topic"] == q.topic:
+        lead = (
+            "Let's go a little deeper."
+            if q.level > history[-1]["level"]
+            else "Let's try a different angle."
+        )
+    else:
+        lead = (
+            {
+                "Motivation": "I'd like to hear what motivates you.",
+                "Communication": "Let's turn to how you communicate.",
+                "Teamwork": "Thanks for sharing. Now let's talk about your team.",
+                "Growth": "I'm curious about how you've grown.",
+                "Ownership": "Let's talk about taking responsibility.",
+                "Adaptability": "I'd like to explore how you handle change.",
+            }[q.topic]
+            if cfg["mode"] == "HR"
+            else "Next, let's look at " + q.topic + "."
+        )
+    return dict(id=best, prompt=prompt, topic=q.topic, level=q.level, lead=lead)

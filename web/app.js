@@ -83,46 +83,19 @@ async function dashboard(progress=false){
  document.querySelectorAll('[data-i]').forEach(b=>b.onclick=safe(()=>{let r=rows[b.dataset.i];return r.question?interview(r):report(r.id)}))
 }
 async function init(){me=await api('me');await dashboard()}
-function setup(){
- shell(`<small>NEW SESSION</small><h1>Set up your interview</h1><div class="columns"><form class="card" id="config">
- <label>Target role<input required name="role" placeholder="e.g. Junior DevOps engineer" maxlength="90" minlength="2"></label>
- <div class="pair"><label>Interview type<select name="mode" id="mode">${list(Object.keys(me.modes))}</select></label>
- <label>Starting difficulty<select name="level">${list(levels)}</select></label></div>
- <div class="pair"><label>Questions<input name="count" type="number" min="1" max="12" value="5" required></label><label>Minutes<input name="minutes" type="number" min="1" max="120" value="15" required></label></div>
- <label class="check"><input type="checkbox" name="adaptive" checked>Adapt difficulty as I answer</label>
- <label>Job description · optional<textarea name="job" rows="3" maxlength="6000" placeholder="Paste responsibilities or required skills"></textarea></label>
- <details><summary>Topics and scoring weights</summary><p>Leave topics empty for automatic selection. Each topic has three questions.</p><div id="topics"></div>
- <p>Weights must add up to 100.</p><div class="pair" id="weights"></div></details>
- <button class="primary wide">Start interview &nbsp; →</button></form>
- <aside class="card"><h3>Personalize with a resume</h3><p>Upload a text PDF, DOCX or TXT up to 4 MB. Only extracted fields are saved. Check the preview before starting.</p>
- <label class="upload">Choose resume<input type="file" id="resume" accept=".pdf,.txt,.docx"></label><div id="preview"></div></aside></div>`,'Interview')
- function preview(){
-  $('#preview').innerHTML=Object.keys(me.profile).length?Object.entries(me.profile).map(([k,v])=>`<p><b>${esc(k)}</b><br>${Array.isArray(v)?join(v):esc(v)}</p>`).join('')+'<button class="link" id="clear">Remove saved profile</button>':''
-  on('#clear',async()=>{me.profile=await api('resume',undefined,'DELETE');preview()})
- }
- preview()
- on('#resume',async e=>{const f=new FormData();f.append('file',e.target.files[0]);me.profile=await api('resume/upload',f);preview()},'change')
- function options(){
-  const mode=$('#mode').value
-  $('#topics').innerHTML=me.modes[mode].map(t=>`<label class="check"><input type="checkbox" name="topic" value="${esc(t)}">${esc(t)}</label>`).join('')
-  $('#weights').innerHTML=me.dim.map((d,i)=>`<label>${d}<input type="number" min="0" max="100" required name="weight" value="${(me.presets[mode]||me.default)[i]}"></label>`).join('')
- }
- options();on('#mode',options,'change')
- form('#config',async({weight,topic,...data},e)=>{
-  const f=new FormData(e.target)
-  await interview(await api('interview/create',{...data,adaptive:!!data.adaptive,level:levels.indexOf(data.level),topics:f.getAll('topic'),rubric:f.getAll('weight').map(Number)}))
- })
-}
 function interview(r){
  let q=r.question,speech=null,busy=false
  shell(`<div class="between"><small>${esc(r.role)} · ${r.mode}</small><b id="time"></b></div><progress value="${r.done}" max="${r.count}"></progress>
  <section class="card session"><div class="between"><small>QUESTION ${r.done+1} OF ${r.count}</small><span class="pill">${q.topic} · ${levels[q.level]}</span></div>
+ <div class="host"><div class="hostIcon">${wave}</div><div><b>${r.mode==='HR'?'HR interviewer':'Interview coach'}</b><p>${esc(q.lead)}</p></div></div>
  <h2>${esc(q.prompt)}</h2><button class="link" id="read">▶ Read aloud</button>
- <label>Your answer<textarea id="text" rows="7" maxlength="8000" placeholder="Type here or record a response…"></textarea></label>
+ <label>Your answer<textarea id="text" rows="7" maxlength="8000" placeholder="${r.mode==='HR'?'Share a situation, how you handled it and what changed…':'Walk through your answer or record a response…'}"></textarea></label>
  <div class="tools"><button id="mic">Record voice</button><label class="upload">Upload audio<input id="audio" type="file" accept="audio/*"></label><button id="camera">Camera preview</button></div>
  <video hidden muted autoplay playsinline></video>
  ${me.ser?'<label class="check"><input type="checkbox" id="tone">Private tone estimate for this recording (experimental)</label>':''}
  <p id="status">Voice clips are transcribed on the server and discarded. Review the text before submitting. Camera preview stays on this device.</p>
+ <div class="between"><span>${modelTag(r.mode)}</span><button id="draft">Check with ML</button></div>
+ <div id="draftResult" aria-live="polite"></div>
  <div class="between"><button class="link" id="end">End early</button><button class="primary" id="submit">${r.done+1===r.count?'Finish & view report':'Submit & continue'} →</button></div></section>
  ${r.match.length||r.gaps.length?`<p>Resume matches · ${join(r.match)}<br>Job topics missing from resume · ${join(r.gaps)}</p>`:''}`,'Interview')
  const current=page
@@ -141,6 +114,20 @@ function interview(r){
    if(!s&&!busy){clearInterval(timer);safe(()=>send(true))()}
  }
  timer=setInterval(clock,1000);clock()
+ on('#text',()=>$('#draftResult').innerHTML='','input')
+ on('#draft',async()=>{
+   const text=$('#text').value.trim()
+   if(!text)return warn('Add your answer first.')
+   const btn=$('#draft')
+   btn.disabled=true
+   try{
+     const a=await api('evaluate/answer',{id:r.id,revision:r.revision,text})
+     if(current===page&&$('#text').value.trim()===text){
+       $('#draftResult').innerHTML=modelDetails(a)+`<p class="tip">${esc(a.feedback)} Draft only · edit your answer before submitting.</p>`
+       $('#draftResult').scrollIntoView({block:'nearest'})
+     }
+   }finally{btn.disabled=false}
+ })
  on('#submit',()=>send());on('#end',()=>{if(confirm('Finish now? Only submitted answers and the current text will count.'))return send(true)})
  on('#read',()=>{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(q.prompt))})
  on('#camera',async()=>{
@@ -156,7 +143,7 @@ function interview(r){
     const f=new FormData();f.append('audio',file,'answer')
     const {tone,...info}=await api('interview/transcribe?tone='+!!$('#tone')?.checked,f)
     if(current!==page)return
-    speech=info;$('#text').value=info.text
+    speech=info;$('#text').value=info.text;$('#draftResult').innerHTML=''
     $('#status').textContent=info.wpm+' words/min · '+info.pauses+' pauses. Edit any errors before submitting.'+(tone?' Experimental tone label: '+tone+' (private, excluded from scoring).':'')
    }catch(e){if(current===page)$('#status').textContent=e.message}
    finally{busy=false}
@@ -186,6 +173,17 @@ const resources={
  'Docker':['Docker basics','https://docs.docker.com/get-started/'],
  'Machine learning':['Model evaluation','https://scikit-learn.org/stable/modules/model_evaluation.html'],
  'Algorithms':['Open Data Structures','https://opendatastructures.org/']}
+const practiceTips={
+ Motivation:'Connect your interests to a specific part of the role and one growth goal.',
+ Teamwork:'Describe a group challenge, what you did and the effect on a teammate.',
+ Communication:'Explain how you adapted your message and checked understanding.',
+ Growth:'Describe feedback you acted on and how you measured the change.',
+ Ownership:'Name a decision you owned, its outcome and what you would change.',
+ Adaptability:'Give an example of a changing plan and how you helped others adjust.',
+ Java:'Practice a method that works with strings and arrays in the Java course.',
+ JavaScript:'Review comparison and string methods in the JavaScript course.',
+ C:'Review bounds and lengths in the C course.'
+}
 async function report(id){
  const r=await api('interview/'+id+'/report'),own=me.role==='candidate'
  shell(`<div class="between"><small>INTERVIEW REPORT · ${date(r.started)}</small><button id="print">Print / PDF</button></div>
@@ -194,16 +192,16 @@ async function report(id){
  <p>Practice estimate based on submitted answers only. Review each explanation before drawing conclusions. Speech and tone metrics do not affect scores.</p>
  <div class="columns"><section class="card"><h3>By topic</h3>${bars(r.skills)}
  <p><b>Strengths</b><br>${join(r.strengths)}</p><p><b>Practice next</b><br>${join(r.practice)}</p>
- ${r.practice.map(k=>resources[k]?`<p><a href="${resources[k][1]}" target="_blank" rel="noopener">${resources[k][0]} ↗</a></p>`:'<p>Describe the situation, your task, the action you took and its result.</p>').join('')}</section>
- <section class="card"><h3>Rubric breakdown</h3>${bars(Object.fromEntries(Object.entries(r.dimensions).map(([k,v],i)=>[k+' · '+r.weights[i]+'% weight',v])))}</section></div>
+ ${r.practice.map(k=>resources[k]?`<p><a href="${resources[k][1]}" target="_blank" rel="noopener">${resources[k][0]} ↗</a></p>`:'<p>'+ (practiceTips[k]||'Describe the situation, your task, the action you took and its result.')+'</p>').join('')}</section>
+ <section class="card"><h3>Rubric breakdown</h3>${bars(Object.fromEntries(Object.entries(r.dimensions).map(([k,v],i)=>[labelFor(r.mode,i)+' · '+r.weights[i]+'% weight',v])))}</section></div>
  <h2>Answer review</h2>
  ${r.history.map((a,i)=>`<details class="card" ${i===0?'open':''}><summary>${i+1}. ${a.topic} · ${levels[a.level]} · ${a.score}%</summary>
  <h3>${esc(a.prompt)}</h3><blockquote>${esc(a.text)}</blockquote>
- <p><b>Evidence</b><br>${a.matched.map(([k,v])=>esc(k)+' — “'+esc(v)+'”').join('<br>')||'No complete concepts recognized.'}</p>
+ ${modelDetails(a)}<p><b>Evidence</b><br>${a.matched.map(([k,v])=>esc(k)+' — “'+esc(v)+'”').join('<br>')||'No complete concepts recognized.'}</p>
  <p><b>Missing or unclear</b><br>${join(a.missing)}</p>
- <p class="tip">${esc(a.feedback)}</p><p>${join(a.grammar)||''} ${a.fillers} filler words.</p>
+ <p class="tip">${esc(a.feedback)}</p><p>${a.grammar.length?join(a.grammar):''} ${a.fillers} filler words.</p>
  ${a.speech?`<p>${a.speech.seconds}s · ${a.speech.wpm} words/min · ${a.speech.pauses} pauses (${a.speech.pause_seconds}s) · ${Math.round(a.speech.confidence*100)}% transcription confidence · ${a.speech.clipped_percent}% clipping · ${a.speech.edit_rate==null?'—':Math.round(a.speech.edit_rate*100)+'%'} transcript edit rate</p>`:''}
- <p>${Object.entries(a.parts).map(([k,v])=>esc(k)+' '+v).join(' · ')}</p></details>`).join('')||'<p>No answers were submitted.</p>'}
+ <p>${Object.entries(a.parts).map(([k,v],i)=>labelFor(r.mode,i)+' '+v).join(' · ')}</p></details>`).join('')||'<p>No answers were submitted.</p>'}
  ${own?`<section class="card private"><h3>${r.shared?'Shared with a reviewer':'Private report'}</h3><p>A reviewer can see your name, questions, transcripts, scores and speech metrics. Only share with someone you trust.</p>
  ${r.shared?'<button id="revoke">Revoke access</button>':'<form id="share"><label>Reviewer code<input name="code" required minlength="24" maxlength="24"></label><button>Share report</button></form>'}
  <button id="delete" class="link danger">Delete interview</button></section>`:''}`,own?'Progress':'Reviews')
@@ -212,11 +210,10 @@ async function report(id){
  form('#share',share);on('#revoke',()=>share({code:''}))
  on('#delete',async()=>{if(confirm('Permanently delete this interview and all responses?')){await api('interview/'+id,undefined,'DELETE');await dashboard()}})
 }
-async function courses(){
- const all=await api('courses')
- shell(`<small>SKILLUP COURSES</small><h1>Programming practice</h1><p>Quick quizzes from the original SkillUp collection. Quiz results are separate from interview history.</p>
- <div class="tools">${Object.keys(all).map(k=>`<button data-lang="${k}">${({python:'Python',java:'Java',c:'C',javascript:'JavaScript'})[k]}</button>`).join('')}</div>
- <section id="quiz" class="card"></section>`,'Courses')
+async function reviewQuiz(lang){
+ const all={[lang]:await api("courses/"+lang+"/review")}
+ shell(`<button class="link" id="outline">← Course outline</button><h1>${languages[lang][0]} review</h1><section id="quiz" class="card"></section>`,'Courses')
+ on("#outline",()=>courses(lang))
  function quiz(lang){
   const qs=all[lang];let i=0,score=0
   function show(){
@@ -236,7 +233,7 @@ async function courses(){
   show()
  }
  document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>quiz(b.dataset.lang))
- quiz('python')
+ quiz(lang)
 }
 if(sessionStorage.ticket)init().catch(e=>{auth();warn(e.message)})
 else auth()

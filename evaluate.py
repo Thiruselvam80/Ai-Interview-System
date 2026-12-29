@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from functools import lru_cache
 import os
-from bank import BANK
+from bank import BANK, SOFT
 
 ROOT = Path(__file__).parent
 DIM = ["Correctness", "Relevance", "Completeness", "Reasoning", "Clarity", "Structure"]
@@ -16,6 +16,11 @@ MODEL = ROOT / "weights.json"
 
 
 def tokens(s):
+    s = re.sub(r"\b(i'm|i’m)\b", "i am", s.lower())
+    s = re.sub(r"\b(teamwork|team\s*mates?|co-workers?)\b", "team", s)
+    s = re.sub(r"\b(learning|learned|learnt)\b", "learn", s)
+    s = re.sub(r"\b(helping|helped)\b", "help", s)
+    s = re.sub(r"\b(improving|improved|improvement)\b", "improve", s)
     s = re.sub(r"\bsyn[\s-]+ack\b", "synack", s.lower())
     s = re.sub(r"\b(can't|cannot|doesn't|don't|isn't|never|won't)\b", "not", s)
     s = re.sub(r"\b(acknowledgment|acknowledgement)\b", "ack", s)
@@ -43,7 +48,8 @@ def evidence(group, words):
                 best, fragment = ratio, " ".join(words[i:end])
                 context = words[max(i - 2, 0) : end]
                 negative = any(
-                    t in context for t in ("not", "without", "no", "incorrect")
+                    t in context and t not in target
+                    for t in ("not", "without", "no", "incorrect")
                 )
                 if "avoid" in context and group[0] == "parameterized queries":
                     negative = True
@@ -79,11 +85,26 @@ def features(q, answer):
 
 @lru_cache
 def weights():
-    return json.loads(MODEL.read_text())["coefficients"]
+    data = json.loads(MODEL.read_text(encoding="utf8"))
+    for domain in ("technical", "hr"):
+        vector = data[domain]["coefficients"]
+        if len(vector) != 6 or not all(math.isfinite(v) for v in vector):
+            raise ValueError(f"Invalid {domain} scoring weights")
+    return data
 
 
-def probability(x):
-    w = weights()
+def model_info():
+    data = weights()
+    return dict(
+        method=data["method"],
+        version=data["version"],
+        examples=data["examples"],
+        domains={k: data[k]["examples"] for k in ("technical", "hr")},
+    )
+
+
+def probability(x, domain="technical"):
+    w = weights()[domain]["coefficients"]
     return 1 / (1 + math.exp(-w[0] - sum(a * b for a, b in zip(x, w[1:]))))
 
 
@@ -124,7 +145,8 @@ def evaluate(idx, answer, rubric=DEFAULT):
             missing.append(group[0])
             if neg and value == 1:
                 conflicts.append(fragment)
-    p = probability(x)
+    domain = "hr" if q.topic in SOFT else "technical"
+    p = probability(x, domain)
     issues = grammar(answer)
     words = tokens(answer)
     flow = bool(
@@ -157,11 +179,33 @@ def evaluate(idx, answer, rubric=DEFAULT):
         if missing
         else "All three concepts covered. Try explaining a trade-off."
     )
+    if domain == "hr":
+        tip = (
+            "Add a concrete detail about "
+            + missing[0]
+            + ". Use a real situation and describe your own contribution."
+            if missing
+            else "Your response covered all three discussion points. Keep the example specific and personal."
+        )
     if conflicts:
         tip = (
             "Check possible negation or ordering around “" + conflicts[0] + "”. " + tip
         )
+    # Actual difference in weighted score if only the classifier signal were zero.
+    without = scores.copy()
+    without[0] -= 100 * 0.35 * p * cap
+    without[1] -= 100 * 0.6 * p * cap * (0.7 if similarity is not None else 1)
+    baseline = round(sum(round(a) * b for a, b in zip(without, rubric)) / 100, 1)
     return dict(
+        model=dict(
+            domain=domain,
+            version=weights()["version"],
+            method=weights()["method"],
+            examples=weights()[domain]["examples"],
+            points=round(total - baseline, 1),
+            baseline=baseline,
+            coverage=len(hits),
+        ),
         score=total,
         parts=parts,
         matched=hits,

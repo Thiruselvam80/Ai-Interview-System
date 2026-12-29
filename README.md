@@ -1,4 +1,4 @@
-# SkillUp · Smart Interview Evaluator 2.0
+# SkillUp · Smart Interview Evaluator 2.1
 
 Practice a timed interview by text or voice, review the evidence behind each score and compare attempts. The default scorer is trained in this repository. It requires no GPU, external scoring API or model download.
 
@@ -23,18 +23,24 @@ Create an untracked `.env` containing `POSTGRES_PASSWORD=` followed by a long ra
 
 ## Try an interview
 
-1. Create a candidate account. Upload a text PDF, DOCX or plain text resume in **Interview**. Use section headings such as Projects, Education, Experience and Certifications. Inspect the extraction. Scanned PDFs need OCR first.
-2. Choose Technical, HR, Coding, Cybersecurity, DevOps or Resume. Add a role and job description. You can focus topics, set a time limit and edit the six percentages. Choose up to three questions per topic and twelve in total.
-3. Answer by typing, recording or uploading audio. Microphone and optional local camera preview require localhost or HTTPS. Edit the transcription before submission. The question bank has 33 prompts across 11 topics. Adaptation moves the target difficulty up at 75 and down below 45. The closest unused question is selected, so the requested difficulty can run out.
-4. Inspect the report, print to PDF and revisit **Progress**. Scores average submitted responses. Expired or unfinished rounds show the actual number answered. Coding questions assess explanations without executing candidate code. **Courses** offers separate Python, Java, JavaScript and C quizzes.
-5. A reviewer registers separately and gives the candidate a reviewer code. The candidate can share one completed report with one reviewer at a time and revoke access. Reviewers cannot browse candidate profiles. Shared reports contain names, questions, responses and speech metrics. Project details may appear in questions.
+1. Choose **Interview**. Select HR or Technical if you already know the type you want. HR uses 18 prompts on motivation, teamwork, communication, growth, ownership and adaptability. Technical draws from 12 technology topics. Coding, Cybersecurity, DevOps and Resume offer narrower practice.
+2. Upload a text PDF, DOCX or TXT resume. Headings such as Projects, Experience and Skills help the reader. Scans need OCR first. Upload opens an editable plan with your details, role, difficulty, time, question count and topic suggestions. The app preserves a type you selected before uploading. Otherwise it suggests Resume, or HR for a recruiting role. Suggested settings may need correction. You can also set up a session manually.
+3. Choose **Edit plan** to adjust the settings or **Confirm & start** to start the timer. The bank has 60 prompts across 20 topics. You can choose up to three questions per topic and twelve in total. Adaptive difficulty moves up at 75 and down below 45, using the closest available prompt.
+4. Answer by typing, recording or uploading audio. Edit the transcription before submission. Microphone and optional camera preview require localhost or HTTPS. Choose **Check with ML** for a draft score without submitting. The timer keeps running. Open **How this was scored** to see which model ran and how it affected your result.
+5. Review the report and print to PDF or revisit **Progress**. Scores average submitted responses. Expired or unfinished rounds show the actual number answered. A reviewer can see a completed report only when the candidate shares it using a reviewer code. Sharing includes the candidate name, questions, responses and speech metrics. Project information may appear in prompts. The candidate can revoke access.
+
+## Learn a language
+
+**Courses** has four lessons each for Python, Java, JavaScript and C. Choose a course, open its outline and read a lesson with a worked example. Mark the lesson complete to reveal two multiple-choice questions. Correct both to open a coding lab. Fill the blank in a short function, run the example and additional test cases, then use any failures to revise the expression. Passing the lab unlocks the next lesson. Progress is saved per account and language, including partially completed lessons.
+
+The simulator supports the operators and methods taught in these exercises. It interprets a bounded expression and cannot run a full program. The original 22 multiple-choice questions are available as optional final reviews after completing the corresponding tracks.
 
 ## Scoring and model limitations
 
 - `bank.py` contains three concept groups per question with alternate wording. A local matcher extracts short evidence spans, checks simple negation and handles TCP packet order. Retrieval prioritizes role and resume overlap. The standard setup uses curated questions with personalized context.
-- `train.py` fits a logistic regression from scratch using batch gradient descent. The committed `weights.json` has a bias and five learned weights. Its 1,232 synthetic examples combine rubrics into fuller, partial, negated, repeated and unrelated answers. No candidate submissions enter training. The prediction estimates whether an answer covers multiple concepts. It contributes to correctness and relevance alongside explicit evidence. It does not establish factual truth.
+- `train.py` fits two small logistic regressions from scratch using batch gradient descent. `weights.json` stores a bias and five learned weights per model. The technical model uses 1,518 synthetic examples and the HR model uses 1,133. The training set includes complete, partial, negated, repeated and unrelated answers. No candidate responses enter training. Both models estimate whether an answer covers multiple expected points. A high probability alone cannot establish factual accuracy. The report shows the score with the model prediction set to zero and the points added by the live prediction.
 - Default weights are 35% correctness, 20% relevance, 15% completeness, 15% reasoning, 10% clarity and 5% structure. HR and Coding have presets. Clarity and structure use limited grammar, repetition and organization heuristics. Filler counts, pauses, audio clipping, tone, pace and recognizer confidence are excluded from the score. The transcript edit rate compares initial recognition to the submitted text. It only measures word error rate when the submitted text is a verified verbatim reference.
-- `python validate.py` runs 22 hand-written checks at a classifier threshold of 0.5. The development set was used to refine negation handling. It is small and not independent. Expect mistakes with unfamiliar paraphrases, contradictions, keywords without understanding, and unusual wording. Compare transcripts and evidence with a human before drawing conclusions. Do not use these estimates for automatic hiring or rejection. No cross-accent fairness or expert agreement study has been performed.
+- `python validate.py` runs 34 hand-written checks, including 12 HR answers, at a classifier threshold of 0.5. The development set was used to refine negation handling. It is small and not independent. Expect mistakes with unfamiliar paraphrases, contradictions, keywords without understanding, and unusual wording. Compare transcripts and evidence with a human before drawing conclusions. Do not use these estimates for automatic hiring or rejection. No cross-accent fairness or expert agreement study has been performed.
 
 ### Optional local models
 

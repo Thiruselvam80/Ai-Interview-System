@@ -241,3 +241,167 @@ def test_audio():
     assert r["text"] and r["seconds"] > 0 and r["wpm"] > 0
     if os.getenv("TEST_REFERENCE"):
         assert wer(os.environ["TEST_REFERENCE"], r["text"]) < 0.3
+
+
+@pytest.mark.parametrize("mode", ["HR", "Technical"])
+def test_distinct_questions(mode):
+    c = account()
+    r = new(c, mode=mode, job="Docker, Python", count=12, level=2)
+    first = r["question"]
+    assert first["level"] == 2 and first["lead"]
+    seen = set()
+    for _ in range(12):
+        q = r["question"]
+        assert q["topic"] in server.bank.MODES[mode] and q["prompt"] not in seen
+        seen.add(q["prompt"])
+        r = submit(c, r, "I need to think about that.").raise_for_status().json()
+    assert not r["question"]
+    if mode == "HR":
+        assert new(c, mode=mode, level=2)["question"]["topic"] != first["topic"]
+        assert (
+            c.post(
+                "/api/interview/create",
+                json=dict(mode=mode, topics=["Python"], role="Engineer", count=1),
+            ).status_code
+            == 400
+        )
+    else:
+        assert first["topic"] in {"Networking", "Python", "Docker"}
+
+
+def test_resume_plan_without_timer():
+    c = account()
+    raw = b"Sample Candidate\nTarget role: DevOps engineer\n3 years of experience\nSkills: Python, Docker and Linux\nProjects: Weather Service"
+    profile = (
+        c.post("/api/resume/upload", files={"file": ("cv.txt", raw)})
+        .raise_for_status()
+        .json()
+    )
+    s = profile["suggestion"]
+    assert s["role"] == "DevOps engineer" and s["role_source"] == "resume"
+    assert s["level"] == 1 and s["count"] == 7 and s["minutes"] == 20
+    assert s["mode"] == "Resume" and "Docker" in s["topics"]
+    assert "Weather Service" in s["brief"]
+    assert c.get("/api/me").json()["profile"] == profile
+    cfg = {k: s[k] for k in ("role", "level", "count", "minutes", "mode", "topics")}
+    cfg["job"] = s["brief"]
+    plan = c.post("/api/interview/plan", json=cfg).raise_for_status().json()
+    assert "expires" not in plan and "Docker" in plan["matched"]
+    assert c.get("/api/candidate/progress").json() == []
+    assert "Weather Service" in new(c, **cfg)["question"]["prompt"]
+    assert (
+        resume("cv.txt", b"A Candidate\nHR recruiter\nExperience: People operations")[
+            "suggestion"
+        ]["mode"]
+        == "HR"
+    )
+
+
+@pytest.mark.parametrize(
+    "mode,domain,text",
+    [
+        ("HR", "hr", "I enjoy helping a team and want to learn and grow in this role."),
+        (
+            "Technical",
+            "technical",
+            "Client sends SYN, server replies SYN-ACK, then final ACK.",
+        ),
+    ],
+)
+def test_live_classifier(monkeypatch, mode, domain, text):
+    import evaluate as scoring
+
+    c = account()
+    r = new(c, mode=mode)
+    data = dict(id=r["id"], revision=0, text=text)
+    result = c.post("/api/evaluate/answer", json=data).raise_for_status().json()
+    meta = result["model"]
+    assert meta["domain"] == domain and meta["points"] > 0
+    assert meta["baseline"] + meta["points"] == pytest.approx(result["score"])
+    assert result["model_probability"] > 0.5
+    with monkeypatch.context() as m:
+        m.setitem(scoring.weights()[domain], "coefficients", [-30] + [0] * 5)
+        zero = c.post("/api/evaluate/answer", json=data).raise_for_status().json()
+        assert zero["score"] == meta["baseline"] < result["score"]
+    assert submit(c, r, text).status_code == 200
+    saved = c.get("/api/interview/" + r["id"] + "/report").json()["history"][0]
+    assert saved["model"] == meta and saved["score"] == result["score"]
+
+
+@pytest.mark.parametrize("lang", list(server.learning.TRACKS))
+def test_course_stages(lang):
+    c = account()
+    path = "/api/courses/" + lang
+    rows = c.get("/api/courses").json()[lang]
+    assert len(rows) == 4 and not any(row["unlocked"] for row in rows[1:])
+    assert all(set(row) == {"title", "stage", "unlocked"} for row in rows)
+    assert c.get(path + "/review").status_code == 409
+    assert c.post(path + "/1", json={"action": "open"}).status_code == 409
+    for i, item in enumerate(server.learning.TRACKS[lang]):
+
+        def act(action, **fields):
+            return c.post(path + "/" + str(i), json=dict(action=action, **fields))
+
+        reading = act("open").raise_for_status().json()
+        assert reading["example"] and reading["body"] and reading["walkthrough"]
+        assert "quiz" not in reading and "task" not in reading
+        assert act("quiz", choices=[0, 0]).status_code == 409
+        quiz = act("read").json()
+        assert len(quiz["quiz"]) == 2 and "task" not in quiz
+        assert all("answer" not in q for q in quiz["quiz"])
+        assert act("code", code=item.solution).status_code == 409
+        choices = [
+            q["options"].index(k["answer"]) for q, k in zip(quiz["quiz"], item.quiz)
+        ]
+        assert act("quiz", choices=[(v + 1) % 3 for v in choices]).json()["stage"] == 1
+        lab = act("quiz", choices=choices).json()
+        assert lab["stage"] == 2 and lab["task"] and "solution" not in lab
+        assert act("code", code="99999").json()["stage"] == 2
+        assert act("code", code="unknown.method()").status_code == 422
+        finished = act("code", code=item.solution).raise_for_status().json()
+        assert finished["stage"] == 3 and all(
+            row["passed"] for row in finished["cases"]
+        )
+        assert act("read").json()["stage"] == 3
+        assert c.get("/api/courses").json()[lang][i]["stage"] == 3
+    assert c.get(path + "/review").json() == server.courses[lang]
+    assert account().get(path + "/review").status_code == 409
+
+
+@pytest.mark.parametrize(
+    "lang,idx,invalid",
+    [
+        ("python", 0, "__import__(os)"),
+        ("java", 1, "a.lower()"),
+        ("javascript", 1, "a == b"),
+        ("c", 2, "a[-1]"),
+        ("python", 3, "score >= 50 && score <= 100"),
+    ],
+)
+def test_simulator_checks_language(lang, idx, invalid):
+    with pytest.raises(ValueError):
+        server.learning.check_code(lang, server.learning.TRACKS[lang][idx], invalid)
+
+
+def test_pending_legacy_hr_question():
+    c = account()
+    r = new(c, mode="HR")
+    with server.engine.begin() as db:
+        t = server.runs
+        row = t.c.id == r["id"]
+        s = db.scalar(server.select(t.c.state).where(row))
+        s["cfg"]["pool"] = ["Project", "Behavioral"]
+        s["question"] = dict(
+            id=27, topic="Project", level=0, prompt="Old project question"
+        )
+        db.execute(server.update(t).where(row).values(state=s))
+    pending = c.get("/api/candidate/progress").json()[0]
+    assert pending["expires"] == r["expires"]
+    assert pending["question"]["topic"] in server.bank.SOFT
+    assert (
+        submit(c, pending, "I want to learn from the team in this role.").status_code
+        == 200
+    )
+    result = c.get("/api/interview/" + r["id"] + "/report").json()
+    assert result["history"][0]["prompt"] == pending["question"]["prompt"]
+    assert result["history"][0]["model"]["domain"] == "hr"

@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "method": "logistic regression",
-  "examples": 1232,
+  "examples": 2651,
   "inputs": [
     "bias",
     "complete_fraction",
@@ -10,12 +10,26 @@
     "distinct_length",
     "diversity"
   ],
-  "coefficients": [
-    -6.43726969,
-    6.00667358,
-    5.53296731,
-    -4.1963743,
-    -1.87359585,
-    0.77048735
-  ]
+  "technical": {
+    "examples": 1518,
+    "coefficients": [
+      -6.45261955,
+      6.0863295,
+      5.58149182,
+      -4.37174109,
+      -1.94318566,
+      0.74655163
+    ]
+  },
+  "hr": {
+    "examples": 1133,
+    "coefficients": [
+      -6.5780353,
+      6.17152572,
+      5.79156136,
+      -2.96548703,
+      -3.55866784,
+      1.11593972
+    ]
+  }
 }

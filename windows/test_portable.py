@@ -30,7 +30,7 @@ def exercise(url):
     with httpx.Client(base_url=url, trust_env=False, timeout=90) as client:
         assert client.get("/health").json()["ok"]
         assert "Smart Interview Evaluator" in client.get("/").text
-        for path in ("/app.js", "/style.css"):
+        for path in ("/app.js", "/studio.js", "/learn.js", "/style.css"):
             assert client.get(path).status_code == 200
         account = dict(name="Build test", email="test@example.test", password="temporary-password")
         reg = client.post("/api/auth/register", json=account).raise_for_status()
@@ -59,6 +59,24 @@ def exercise(url):
         assert report["history"][0]["speech"]["wpm"] > 0
         assert len(client.get("/api/courses").json()) == 4
         assert len(client.get("/api/candidate/progress").json()) == 1
+        assert report["history"][0]["model"]["domain"] == "technical"
+        suggestion = client.get("/api/me").json()["profile"]["suggestion"]
+        plan = dict(role=suggestion["role"], mode="HR", count=1)
+        assert client.post("/api/interview/plan", json=plan).json()["pool"][0] == "Motivation"
+        assert len(client.get("/api/candidate/progress").json()) == 1
+        hr = client.post("/api/interview/create", json=plan).raise_for_status().json()
+        assert hr["question"]["topic"] == "Motivation"
+        draft = client.post("/api/evaluate/answer", json={
+            "id":hr["id"], "revision":0, "text":"I enjoy the work and want to learn in this role."
+        }).raise_for_status().json()
+        assert draft["model"]["domain"] == "hr" and draft["model"]["points"] > 0
+        lesson = "/api/courses/python/0"
+        assert "quiz" not in client.post(lesson, json={"action":"open"}).json()
+        quiz = client.post(lesson, json={"action":"read"}).json()["quiz"]
+        choices = [q["options"].index(v) for q,v in zip(quiz, ["14","**"])]
+        assert client.post(lesson, json={"action":"quiz","choices":choices}).json()["stage"] == 2
+        assert client.post(lesson, json={"action":"code","code":"price*qty+5"}).json()["stage"] == 3
+        print("Confirmed packaged HR and technical models, planning, lessons, quiz and coding lab.")
         print("Packaged app passed login, PDF, resume question, offline speech, grading, report and history.")
 
 def verify_launch():

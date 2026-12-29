@@ -73,7 +73,7 @@ def compile_app():
     shutil.copytree(REPO / "web", APP / "web")
     for name in ("courses.json", "weights.json"):
         shutil.copy2(REPO / name, APP / name)
-    for module in ("app", "evaluate", "bank", "media", "launcher"):
+    for module in ("app", "evaluate", "bank", "media", "learning", "launcher"):
         source = (SRC if module == "launcher" else REPO) / (module + ".py")
         py_compile.compile(str(source), str(APP / (module + ".pyc")), dfile=source.name,
                            doraise=True, invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)

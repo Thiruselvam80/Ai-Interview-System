@@ -22,6 +22,7 @@ from sqlalchemy import (
     ForeignKey,
     MetaData,
     select,
+    func,
     insert,
     update,
     delete,
@@ -31,10 +32,11 @@ from prometheus_client import Counter, generate_latest, CONTENT_TYPE_LATEST
 from fastapi.responses import Response
 
 import bank
+import learning
 import media
-from evaluate import ROOT, DIM, DEFAULT, PRESETS, evaluate
+from evaluate import ROOT, DIM, DEFAULT, PRESETS, evaluate, model_info
 
-app = FastAPI(title="SkillUp · Smart Interview Evaluator", version="2.0")
+app = FastAPI(title="SkillUp · Smart Interview Evaluator", version="2.1")
 engine = create_engine(
     os.getenv("DATABASE_URL", "sqlite:///skillup.db"), pool_pre_ping=True
 )
@@ -66,6 +68,14 @@ runs = Table(
     Column("started", Integer),
     Column("revision", Integer),
     Column("state", JSON),
+)
+lesson_progress = Table(
+    "lesson_progress",
+    meta,
+    Column("owner", ForeignKey("users.id"), primary_key=True),
+    Column("track", String(20), primary_key=True),
+    Column("lesson", Integer, primary_key=True),
+    Column("stage", Integer, nullable=False),
 )
 meta.create_all(engine)
 hasher = PasswordHasher()
@@ -210,12 +220,19 @@ def logout(auth=Depends(bearer), user=Depends(current)):
     return {"ok": True}
 
 
+def with_suggestion(profile):
+    if not profile or profile.get("suggestion"):
+        return profile
+    return dict(profile, suggestion=media.suggest(profile))
+
+
 @app.get("/api/me")
 def me(u=Depends(current)):
     return dict(
         name=u.name,
         role=u.role,
-        profile=u.profile,
+        profile=with_suggestion(u.profile),
+        model=model_info(),
         code=u.code if u.role == "reviewer" else "",
         modes=bank.MODES,
         dim=DIM,
@@ -274,12 +291,22 @@ class Setup(Input):
     minutes: int = Field(default=15, ge=1, le=120)
     level: int = Field(default=0, ge=0, le=2)
     adaptive: bool = True
-    topics: list[str] = Field(default_factory=list, max_length=12)
+    topics: list[str] = Field(default_factory=list, max_length=14)
     rubric: list[int] = Field(default_factory=list, max_length=6)
 
 
-def visible(row):
+def active_state(row):
     s = row.state
+    q = s["question"]
+    if q and s["cfg"]["mode"] == "HR" and q["topic"] not in bank.SOFT:
+        # Older interviews can have a technical question waiting. Replace only
+        # the pending prompt, leaving the timer and submitted answers intact.
+        s["question"] = bank.choose(s["cfg"], s["profile"], s["history"])
+    return s
+
+
+def visible(row):
+    s = active_state(row)
     return dict(
         id=row.id,
         started=row.started,
@@ -297,8 +324,7 @@ def visible(row):
     )
 
 
-@app.post("/api/interview/create")
-def create(data: Setup, u=Depends(candidate)):
+def prepare(data, u):
     cfg = data.model_dump()
     require(data.mode in bank.MODES, "Unknown interview mode.")
     cfg["rubric"] = data.rubric or PRESETS.get(data.mode, DEFAULT)
@@ -307,7 +333,7 @@ def create(data: Setup, u=Depends(candidate)):
         len(w) == 6 and min(w) >= 0 and sum(w) == 100,
         "Six nonnegative weights must total 100.",
     )
-    skills = bank.skills(data.role + " " + data.job)
+    skills = [] if data.mode == "HR" else bank.skills(data.role + " " + data.job)
     profile = {k: u.profile.get(k, []) for k in ("skills", "projects", "experience")}
     require(data.mode != "Resume" or u.profile, "Upload a resume first.")
     pool = bank.topics(cfg, profile)
@@ -318,6 +344,42 @@ def create(data: Setup, u=Depends(candidate)):
     )
     cfg.pop("job")
     cfg["pool"] = list(dict.fromkeys(pool))
+    return cfg, profile, skills
+
+
+@app.post("/api/interview/plan")
+def plan(data: Setup, u=Depends(candidate)):
+    cfg, profile, skills = prepare(data, u)
+    return dict(
+        mode=data.mode,
+        role=data.role,
+        level=data.level,
+        count=data.count,
+        minutes=data.minutes,
+        adaptive=data.adaptive,
+        pool=cfg["pool"],
+        rubric=cfg["rubric"],
+        model=model_info(),
+        profile=with_suggestion(u.profile),
+        matched=[k for k in skills if k in profile["skills"]],
+    )
+
+
+@app.post("/api/interview/create")
+def create(data: Setup, u=Depends(candidate)):
+    cfg, profile, skills = prepare(data, u)
+    cfg["rotation"] = secrets.randbelow(len(cfg["pool"]))
+    cfg["priority"] = list(dict.fromkeys(skills + profile["skills"]))
+    if data.mode == "HR":
+        with engine.connect() as db:
+            cfg["opening"] = db.scalar(
+                select(func.count())
+                .select_from(runs)
+                .where(
+                    runs.c.owner == u.id,
+                    runs.c.state["cfg"]["mode"].as_string() == "HR",
+                )
+            )
     # Freeze priorities and project context without storing the job description.
     state = dict(
         cfg=cfg,
@@ -384,7 +446,7 @@ def breakdown(history, key):
 def preview(data: Answer, u=Depends(candidate)):
     with engine.connect() as db:
         row = getrow(db, data.id, u)
-        s = row.state
+        s = active_state(row)
         require(
             row.revision == data.revision and s["question"] and now() < s["expires"],
             "Inactive question.",
@@ -398,7 +460,7 @@ def preview(data: Answer, u=Depends(candidate)):
 def answer(data: Answer, u=Depends(candidate)):
     with engine.begin() as db:
         row = getrow(db, data.id, u)
-        s = row.state
+        s = active_state(row)
         require(
             row.revision == data.revision and s["question"],
             "Already answered. Refresh the session.",
@@ -513,7 +575,117 @@ def remove(uid: str, u=Depends(candidate)):
 
 @app.get("/api/courses")
 def course(u=Depends(candidate)):
-    return courses
+    with engine.connect() as db:
+        rows = db.execute(
+            select(lesson_progress).where(lesson_progress.c.owner == u.id)
+        ).mappings()
+        stages = {(r.track, r.lesson): r.stage for r in rows}
+    return {
+        lang: [
+            dict(
+                title=lesson.title,
+                stage=stages.get((lang, i), 0),
+                unlocked=i == 0 or stages.get((lang, i - 1)) == 3,
+            )
+            for i, lesson in enumerate(ls)
+        ]
+        for lang, ls in learning.TRACKS.items()
+    }
+
+
+class Practice(Input):
+    action: Literal["open", "read", "quiz", "code"]
+    choices: list[int] = Field(default_factory=list, max_length=4)
+    code: str = Field(default="", max_length=200)
+
+
+@app.post("/api/courses/{lang}/{index}")
+def practice(lang: str, index: int, data: Practice, u=Depends(candidate)):
+    track = learning.TRACKS.get(lang, [])
+    require(0 <= index < len(track), "Lesson unavailable.", 404)
+    item = track[index]
+    t = lesson_progress
+    owner = (t.c.owner == u.id) & (t.c.track == lang)
+    with engine.begin() as db:
+        record = owner & (t.c.lesson == index)
+        if index:
+            previous = db.scalar(
+                select(t.c.stage).where(owner, t.c.lesson == index - 1)
+            )
+            require(previous == 3, "Finish the previous lesson first.", 409)
+        saved = db.scalar(select(t.c.stage).where(record)) or 0
+        stage = saved
+        result = dict(
+            title=item.title,
+            body=item.body,
+            example=item.example,
+            walkthrough=item.walkthrough,
+        )
+        if data.action == "read":
+            stage = max(stage, 1)
+        if data.action == "quiz":
+            require(stage >= 1, "Read the lesson first.", 409)
+            require(
+                len(data.choices) == len(item.quiz)
+                and all(0 <= i < 3 for i in data.choices),
+                "Answer both questions.",
+            )
+            marks = [
+                dict(correct=q["options"][i] == q["answer"], why=q["explanation"])
+                for q, i in zip(item.quiz, data.choices)
+            ]
+            result["marks"] = marks
+            if all(m["correct"] for m in marks):
+                stage = max(stage, 2)
+        if data.action == "code":
+            require(stage >= 2, "Pass the knowledge check first.", 409)
+            try:
+                cases = learning.check_code(lang, item, data.code)
+            except ValueError as e:
+                raise HTTPException(422, str(e)) from None
+            result["cases"] = cases
+            if all(c["passed"] for c in cases):
+                stage = 3
+        if stage > saved:
+            if saved:
+                db.execute(
+                    update(t).where(record, t.c.stage < stage).values(stage=stage)
+                )
+            else:
+                try:
+                    db.execute(
+                        insert(t).values(
+                            owner=u.id, track=lang, lesson=index, stage=stage
+                        )
+                    )
+                except IntegrityError:
+                    raise HTTPException(
+                        409, "Lesson already updated. Reopen it to resume."
+                    )
+        result["stage"] = stage
+        if stage >= 1:
+            result["quiz"] = [
+                dict(question=q["question"], options=q["options"]) for q in item.quiz
+            ]
+        if stage >= 2:
+            result.update(task=item.task, template=item.template, sample=item.cases[0])
+        return result
+
+
+@app.get("/api/courses/{lang}/review")
+def review(lang: str, u=Depends(candidate)):
+    require(lang in learning.TRACKS, "Unknown course.", 404)
+    t = lesson_progress
+    with engine.connect() as db:
+        passed = db.execute(
+            select(t).where(t.c.owner == u.id, t.c.track == lang, t.c.stage == 3)
+        ).all()
+    require(
+        len(passed) == len(learning.TRACKS[lang]),
+        "Complete all lessons to unlock the final review.",
+        409,
+    )
+    return courses[lang]
 
 
 app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="web")

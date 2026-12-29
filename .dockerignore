@@ -2,6 +2,7 @@
 !app.py
 !evaluate.py
 !bank.py
+!learning.py
 !media.py
 !courses.json
 !weights.json

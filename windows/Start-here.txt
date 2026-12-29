@@ -1,10 +1,12 @@
-SkillUp 2.0 for Windows 10 and 11 (64-bit)
+SkillUp 2.1 for Windows 10 and 11 (64-bit)
 
 1. Extract the entire ZIP to a folder you can write to, such as Documents.
 2. Open SkillUp.exe in the extracted SkillUp folder. Keep the folders beside it.
 3. A console opens and starts the app in your default browser. If it does not
    open automatically, use the local address printed in the console.
-4. Choose Create account, select Candidate and start your first interview.
+4. Sign in as a candidate. In Interview, choose HR or Technical, upload a
+   resume and review the plan. Confirm to start. Use Check with ML to preview
+   your score. In Courses, complete the lesson to open the quiz and coding lab.
 5. Press Enter in the console window when you want to shut down SkillUp.
 
 No Python installation, external API key or internet connection is needed to
@@ -16,7 +18,7 @@ data\skillup.db next to this program. Keep that file private. Back it up
 with the app closed before updating or moving the program. A reviewer uses
 the same local installation. Only share a report with someone you trust.
 
-The packaged version uses the custom lightweight classifier, curated questions
+The packaged version uses custom lightweight classifiers, curated questions
 and SQLite. The optional large transformer and emotion models are disabled.
 Practice scores can miss paraphrases and mistakes. Check the answer evidence
 before drawing conclusions. See Project-guide.md for model limitations and

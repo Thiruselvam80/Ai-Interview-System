@@ -55,8 +55,103 @@ def resume(name, data):
                 break
         if current and line and len(profile[current]) < 5:
             profile[current].append(line)
-    profile.update(name=lines[0][:80], skills=skills(text))
+    profile.update(
+        name=re.sub(r"(?i)^name\s*[:\-]\s*", "", lines[0])[:80], skills=skills(text)
+    )
+    profile["suggestion"] = suggest(profile, lines)
     return profile
+
+
+def suggest(profile, lines=()):
+    """Use explicit titles when available. Distinguish inferred settings from CV text."""
+    known = profile.get("skills", [])
+    roles = {
+        "Cybersecurity": "Security analyst",
+        "CI/CD": "DevOps engineer",
+        "Docker": "DevOps engineer",
+        "Machine learning": "Machine learning engineer",
+        "Networking": "Network engineer",
+        "Python": "Python developer",
+        "Java": "Java developer",
+        "JavaScript": "JavaScript developer",
+        "C": "C developer",
+        "Databases": "Database developer",
+        "Linux": "Systems administrator",
+    }
+    inferred = next(
+        (title for skill, title in roles.items() if skill in known), "Graduate trainee"
+    )
+    explicit = next(
+        (
+            re.sub(
+                r"(?i)^(?:target |desired |job )?(?:role|title|position)\s*[:\-]\s*",
+                "",
+                s,
+            )
+            for s in lines
+            if re.match(
+                r"(?i)^(?:target |desired |job )?(?:role|title|position)\s*[:\-]", s
+            )
+        ),
+        None,
+    )
+    title = next(
+        (
+            s
+            for s in lines[:7]
+            if len(s) <= 70
+            and ":" not in s
+            and "@" not in s
+            and re.search(
+                r"(?i)\b(engineer|developer|analyst|designer|intern|manager|administrator|consultant|scientist|specialist|executive|recruiter)\b",
+                s,
+            )
+        ),
+        None,
+    )
+    role = (explicit or title or inferred).strip()[:90]
+    if len(role) < 2:
+        role = inferred
+    years = max(
+        [0]
+        + [
+            int(y)
+            for y in re.findall(
+                r"(?i)\b(\d{1,2})\+?\s*(?:years?|yrs?)\b", " ".join(lines)
+            )
+        ]
+    )
+    level = (
+        2
+        if years >= 5 or re.search(r"(?i)\b(senior|lead|principal)\b", role)
+        else int(years >= 2)
+    )
+    mode = (
+        "HR" if re.search(r"(?i)\b(hr|human resources|recruiter)\b", role) else "Resume"
+    )
+    brief = []
+    for k in (
+        "skills",
+        "technologies",
+        "projects",
+        "experience",
+        "education",
+        "certifications",
+        "interests",
+    ):
+        if profile.get(k):
+            brief.append(k.title() + ": " + ", ".join(profile[k][:3]))
+    topics = list(dict.fromkeys(["Project"] + known + ["Behavioral"]))
+    return dict(
+        role=role,
+        role_source="resume" if explicit or title else "suggested",
+        level=level,
+        mode=mode,
+        count=min(5 + level * 2, len(topics) * 3),
+        minutes=15 + level * 5,
+        brief="\n".join(brief)[:3000],
+        topics=topics,
+    )
 
 
 def wer(reference, transcript):

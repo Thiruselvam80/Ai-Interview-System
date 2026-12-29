@@ -2,7 +2,7 @@
 
 from math import exp
 import json
-from evaluate import features, MODEL, BANK
+from evaluate import features, MODEL, BANK, SOFT
 
 
 def samples(bank):
@@ -43,11 +43,12 @@ def fit(rows):
 
 
 if __name__ == "__main__":
-    rows = list(samples(BANK))
+    technical = list(samples([q for q in BANK if q.topic not in SOFT]))
+    hr = list(samples([q for q in BANK if q.topic in SOFT]))
     data = dict(
-        version=1,
+        version=2,
         method="logistic regression",
-        examples=len(rows),
+        examples=len(technical) + len(hr),
         inputs=[
             "bias",
             "complete_fraction",
@@ -56,7 +57,8 @@ if __name__ == "__main__":
             "distinct_length",
             "diversity",
         ],
-        coefficients=fit(rows),
+        technical=dict(examples=len(technical), coefficients=fit(technical)),
+        hr=dict(examples=len(hr), coefficients=fit(hr)),
     )
     MODEL.write_text(json.dumps(data, indent=2) + "\n", encoding="utf8", newline="\n")
     print(data)

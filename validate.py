@@ -3,6 +3,26 @@
 from evaluate import evaluate
 
 CASES = [
+    (33, "I enjoy working with a team and this role would help me learn.", True),
+    (33, "I have a degree in engineering.", False),
+    (
+        36,
+        "A classmate struggled. I offered to coach her and we finished together.",
+        True,
+    ),
+    (36, "I do my own homework.", False),
+    (
+        39,
+        "I ask what they already know, give a simple example and invite questions.",
+        True,
+    ),
+    (39, "The server replies with a SYN-ACK.", False),
+    (42, "I practice speaking every Friday and track my progress with feedback.", True),
+    (42, "I have plenty of free time.", False),
+    (45, "I missed a deadline. I apologized and now I keep a checklist.", True),
+    (45, "My favourite programming language is Java.", False),
+    (48, "I introduce myself, listen in meetings and offer to help.", True),
+    (48, "I usually arrive before nine.", False),
     (
         0,
         "My client sends SYN, the server answers with SYN-ACK, and ACK completes the exchange.",
