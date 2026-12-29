@@ -2,9 +2,23 @@
 
 Practice a timed interview by text or voice, review the evidence behind each score and compare attempts. The default scorer is trained in this repository. It requires no GPU, external scoring API or model download.
 
+## Windows download
+
+**[Download SkillUp 2.1 for Windows x64](https://github.com/Thiruselvam80/Ai-Interview-System/releases/download/v2.1.0/SkillUp-Windows-x64.zip)** · [Release notes and checksum](https://github.com/Thiruselvam80/Ai-Interview-System/releases/tag/v2.1.0)
+
+The portable package includes Python, both scoring models and offline speech recognition. It runs on 64-bit Windows 10 and 11.
+
+1. Right-click `SkillUp-Windows-x64.zip` and choose **Extract All**. Pick a writable folder such as Documents.
+2. Open the extracted `SkillUp` folder and double-click `SkillUp.exe`. Keep the `app`, `runtime` and `models` folders beside it. Copying only the launcher causes a missing-file error.
+3. Keep the console open while you practice. If the browser does not open automatically, use the local address printed in the console. Press Enter in the console to stop SkillUp.
+
+The launcher still prints 2.0 in the console. This release contains the 2.1 application. To upgrade an existing installation, close SkillUp, back up the `data` folder and extract the new version into a separate folder. Copy your saved `data` folder into the new `SkillUp` folder before launching it. Keep your database private.
+
+## Source project
+
 The original September 2025 SkillUp source remains in [ml.zip](ml.zip). The new service replaces its Express and Flask processes and placeholder grammar and transcription functions. The original four programming tracks and 22 questions come from `ml/ml/web-app/src/advanced_question_generator.py`, with several ambiguous prompts and answers corrected. The new interface uses HTML, CSS and browser JavaScript served by FastAPI. There is no Node build or MongoDB dependency. Run the files at the repository root, without unpacking the old archive.
 
-## Run locally
+## Run from source
 
 Use Python 3.11. In PowerShell, from the repository root, run
 
